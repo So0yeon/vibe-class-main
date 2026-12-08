@@ -4,7 +4,7 @@ import { Coffee, Hand, Shirt, Snowflake } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Vibey } from "@/components/vibey/Vibey";
 import { Wardrobe } from "@/components/vibey/Wardrobe";
-import { kstDateKey } from "@/lib/season";
+import { kstDateKey, previousDateKey } from "@/lib/season";
 import { toast } from "@/lib/ui-events";
 import {
   VIBEY_LINES,
@@ -19,17 +19,12 @@ import type { OutfitItem } from "@/lib/vibey-outfit";
 const IDLE_MS = 25_000;
 const SNACK_COOLDOWN_MS = 8_000;
 
-function yesterdayKey(today: string) {
-  const [y, m, d] = today.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
-}
-
 /** 하루 한 번 방문을 기록한다 (연속 방문 일수 포함) */
 export function recordVisit() {
   const today = kstDateKey();
   petStore.update((s) => {
     if (s.lastVisit === today) return s;
-    const streak = s.lastVisit === yesterdayKey(today) ? s.streak + 1 : 1;
+    const streak = s.lastVisit === previousDateKey(today) ? s.streak + 1 : 1;
     return { ...s, visits: s.visits + 1, streak, lastVisit: today };
   });
 }

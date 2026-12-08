@@ -1,60 +1,79 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Snowflake } from "lucide-react";
+import {
+  ArrowUp,
+  Brain,
+  ChevronLeft,
+  Gift,
+  Heart,
+  Lightbulb,
+  Snowflake,
+  Target,
+  TreePine,
+  type LucideIcon,
+} from "lucide-react";
 import { CatchGame } from "@/components/vibey/CatchGame";
 import { JumpGame } from "@/components/vibey/JumpGame";
-import { PetVibey } from "@/components/vibey/PetVibey";
+import { MemoryGame } from "@/components/vibey/MemoryGame";
 import { MyVibey } from "@/components/vibey/MyVibey";
+import { PetVibey } from "@/components/vibey/PetVibey";
+import { QuizGame } from "@/components/vibey/QuizGame";
+import { SledGame } from "@/components/vibey/SledGame";
+import { SnowballGame } from "@/components/vibey/SnowballGame";
 import { StackGame } from "@/components/vibey/StackGame";
+import { quizStore } from "@/lib/daily-quiz";
+import { RANKED_GAMES, type RankedGame } from "@/lib/ranking";
+import { kstDateKey } from "@/lib/season";
+import { useKstToday } from "@/lib/use-today";
 import {
   bestScoreStore,
   petStore,
   petXp,
   stageOf,
   wardrobeStore,
-  type VibeyLook,
+  type VibeyMood,
 } from "@/lib/vibey";
-import type { RankedGame } from "@/lib/ranking";
 
-export type ArcadeGame = "pet" | RankedGame;
+export type ArcadeGame = "pet" | "quiz" | RankedGame;
 
-export const ARCADE_GAMES: ArcadeGame[] = ["pet", "catch", "jump", "stack"];
+export const ARCADE_GAMES: ArcadeGame[] = [
+  "pet",
+  "quiz",
+  "stack",
+  "memory",
+  "snowball",
+  "sled",
+  "catch",
+  "jump",
+];
 
 const GAMES: Record<
   ArcadeGame,
-  { name: string; desc: string; look: VibeyLook }
+  { name: string; icon: LucideIcon; mood: VibeyMood }
 > = {
-  pet: {
-    name: "바이비 키우기",
-    desc: "모은 눈송이로 예쁘게 꾸며요",
-    look: { mood: "happy", stage: 1 },
-  },
-  catch: {
-    name: "눈송이 받기",
-    desc: "눈송이를 놓치면 하트가 깎여요",
-    look: { mood: "normal", stage: 2 },
-  },
-  jump: {
-    name: "바이비 점프",
-    desc: "눈보라를 피해 높이높이",
-    look: { mood: "surprised", stage: 2 },
-  },
-  stack: {
-    name: "선물 쌓기",
-    desc: "타이밍 맞춰 차곡차곡",
-    look: { mood: "happy", stage: 2 },
-  },
+  pet: { name: "바이비 키우기", icon: Heart, mood: "happy" },
+  quiz: { name: "초성 퀴즈", icon: Lightbulb, mood: "normal" },
+  catch: { name: "눈송이 받기", icon: Snowflake, mood: "normal" },
+  jump: { name: "바이비 점프", icon: ArrowUp, mood: "surprised" },
+  stack: { name: "선물 쌓기", icon: Gift, mood: "happy" },
+  memory: { name: "먹물 기억력", icon: Brain, mood: "normal" },
+  snowball: { name: "눈싸움", icon: Target, mood: "surprised" },
+  sled: { name: "바이비 썰매", icon: TreePine, mood: "happy" },
 };
 
-/** 목록 오른쪽에 붙는 작은 기록 (키우기는 성장 단계, 게임은 최고 점수) */
-function useRecords(): Record<ArcadeGame, string> {
+/** 이름 아래 붙는 작은 기록 (키우기는 성장 단계, 퀴즈는 오늘 상태, 게임은 최고 점수) */
+function useRecord(): (game: ArcadeGame) => string {
   const pet = petStore.useValue();
   const best = bestScoreStore.useValue();
-  return {
-    pet: stageOf(petXp(pet)).name,
-    catch: best.catch > 0 ? `최고 ${best.catch}점` : "",
-    jump: best.jump > 0 ? `최고 ${best.jump}m` : "",
-    stack: best.stack > 0 ? `최고 ${best.stack}층` : "",
+  const quiz = quizStore.useValue();
+  const today = useKstToday(kstDateKey());
+  return (game) => {
+    if (game === "pet") return stageOf(petXp(pet)).name;
+    if (game === "quiz")
+      return quiz.lastSolved === today ? "오늘 완료 ✓" : "하루 한 문제";
+    return best[game] > 0
+      ? `최고 ${best[game]}${RANKED_GAMES[game].unit}`
+      : "도전!";
   };
 }
 
@@ -66,7 +85,7 @@ export function ArcadeMenu({
   games: ArcadeGame[];
   onPick: (game: ArcadeGame) => void;
 }) {
-  const records = useRecords();
+  const record = useRecord();
   const { coins } = wardrobeStore.useValue();
 
   return (
@@ -78,43 +97,36 @@ export function ArcadeMenu({
           {coins.toLocaleString("ko-KR")}
         </span>
       </p>
-      <ul className="space-y-2">
+      <ul className="grid grid-cols-2 gap-1.5">
         {games.map((game, i) => {
-          const g = GAMES[game];
+          const { name, icon: Icon, mood } = GAMES[game];
           return (
             <li
               key={game}
               className="fade-up"
-              style={{ animationDelay: `${0.12 + i * 0.07}s` }}
+              style={{ animationDelay: `${0.08 + i * 0.04}s` }}
             >
               <button
                 type="button"
                 onClick={() => onPick(game)}
-                className="group flex w-full items-center gap-3 rounded-2xl border border-line bg-ink/50 p-2.5 text-left transition hover:border-gold/50 hover:bg-ink-3"
+                className="group h-full w-full rounded-2xl border border-line bg-ink/50 px-1 py-2 text-center transition hover:border-gold/50 hover:bg-ink-3"
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/[0.04]">
+                <span className="relative mx-auto block w-fit">
                   <MyVibey
-                    {...g.look}
-                    className="h-10 w-10 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
+                    mood={mood}
+                    stage={2}
+                    className="h-11 w-11 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
                   />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-cute text-[17px] leading-tight text-ivory">
-                    {g.name}
+                  <span className="absolute -bottom-0.5 -right-2.5 grid h-5 w-5 place-items-center rounded-full border border-line-strong bg-ink-2 text-gold-soft">
+                    <Icon className="h-3 w-3" aria-hidden />
                   </span>
-                  <span className="mt-0.5 block truncate text-[10.5px] text-mist">
-                    {g.desc}
-                  </span>
-                  {records[game] && (
-                    <span className="mt-0.5 block font-mono text-[10px] text-gold-soft">
-                      {records[game]}
-                    </span>
-                  )}
                 </span>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-fog transition group-hover:translate-x-0.5 group-hover:text-ivory"
-                  aria-hidden
-                />
+                <span className="mt-1 block font-cute text-[14px] leading-tight text-ivory">
+                  {name}
+                </span>
+                <span className="mt-0.5 block text-[10px] text-mist">
+                  {record(game)}
+                </span>
               </button>
             </li>
           );
@@ -143,9 +155,13 @@ export function ArcadeStage({
         게임 목록
       </button>
       {game === "pet" && <PetVibey />}
+      {game === "quiz" && <QuizGame />}
       {game === "catch" && <CatchGame />}
       {game === "jump" && <JumpGame />}
       {game === "stack" && <StackGame />}
+      {game === "memory" && <MemoryGame />}
+      {game === "snowball" && <SnowballGame />}
+      {game === "sled" && <SledGame />}
     </div>
   );
 }

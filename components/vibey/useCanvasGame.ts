@@ -23,6 +23,8 @@ export function useCanvasGame(running: boolean, frame: Frame) {
     left: false,
     right: false,
     press: false,
+    pressAt: null,
+    digit: null,
   });
 
   useEffect(() => {
@@ -48,7 +50,13 @@ export function useCanvasGame(running: boolean, frame: Frame) {
     };
     const onDown = (e: PointerEvent) => {
       onPointer(e);
-      if (e.isPrimary && e.button === 0) input.current.press = true;
+      if (!e.isPrimary || e.button !== 0) return;
+      const rect = canvas.getBoundingClientRect();
+      input.current.press = true;
+      input.current.pressAt = {
+        x: toLocalX(e.clientX),
+        y: ((e.clientY - rect.top) / rect.height) * GAME_H,
+      };
     };
     const onLeave = () => {
       input.current.pointerX = null;
@@ -57,6 +65,10 @@ export function useCanvasGame(running: boolean, frame: Frame) {
       if (e.key === " ") {
         if (down && !e.repeat) input.current.press = true;
         e.preventDefault();
+        return;
+      }
+      if (/^[1-9]$/.test(e.key)) {
+        if (down && !e.repeat) input.current.digit = Number(e.key);
         return;
       }
       if (e.key === "ArrowLeft" || e.key === "a") input.current.left = down;
@@ -82,6 +94,8 @@ export function useCanvasGame(running: boolean, frame: Frame) {
       last = now;
       frameRef.current(ctx, running ? dt : 0, input.current);
       input.current.press = false;
+      input.current.pressAt = null;
+      input.current.digit = null;
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -99,11 +113,11 @@ export function useCanvasGame(running: boolean, frame: Frame) {
   return canvasRef;
 }
 
-/** 캔버스에 그릴, 내가 꾸민 차림의 바이비 이미지 */
+/** 캔버스에 그릴 바이비 이미지. 차림을 따로 주지 않으면 내가 꾸민 차림 */
 export function useVibeyImage(look: VibeyLook) {
   const ref = useRef<HTMLImageElement | null>(null);
   const { equipped } = wardrobeStore.useValue();
-  const src = vibeyDataUri({ ...look, outfit: equipped });
+  const src = vibeyDataUri({ outfit: equipped, ...look });
   useEffect(() => {
     const img = new Image();
     img.src = src;

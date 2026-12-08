@@ -102,12 +102,21 @@ export const petStore = createJsonStore<PetState>("vibeclass:vibey-pet", {
 // 난이도가 바뀌면 예전 기록과 비교할 수 없어 키의 버전을 올린다
 export const bestScoreStore = createJsonStore<Record<RankedGame, number>>(
   "vibeclass:vibey-best-v2",
-  { catch: 0, jump: 0, stack: 0 },
+  { catch: 0, jump: 0, stack: 0, memory: 0, snowball: 0, sled: 0 },
 );
 
 /** 한 판에 버는 눈송이. 보통 실력이면 어느 게임이든 30개 안팎 */
 export function coinsFor(game: RankedGame, score: number): number {
-  return game === "stack" ? score * 2 : Math.ceil(score / 10);
+  switch (game) {
+    case "stack":
+      return score * 2;
+    case "memory":
+      return score * 4;
+    case "snowball":
+      return Math.ceil(score / 2);
+    default:
+      return Math.ceil(score / 10);
+  }
 }
 
 /** 게임이 끝나면 최고 기록을 갱신하고 눈송이를 지급한다 */
@@ -115,10 +124,11 @@ export function finishGame(game: RankedGame, score: number) {
   if (score > bestScoreStore.get()[game]) {
     bestScoreStore.update((b) => ({ ...b, [game]: score }));
   }
-  wardrobeStore.update((s) => ({
-    ...s,
-    coins: s.coins + coinsFor(game, score),
-  }));
+  addCoins(coinsFor(game, score));
+}
+
+export function addCoins(amount: number) {
+  wardrobeStore.update((s) => ({ ...s, coins: s.coins + amount }));
 }
 
 /* ───────────────────────── 꾸미기 ───────────────────────── */

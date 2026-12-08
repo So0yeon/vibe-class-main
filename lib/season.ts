@@ -18,6 +18,12 @@ export function kstDateKey(date: Date = new Date()): string {
   }).format(date);
 }
 
+/** 하루 전 날짜 키 */
+export function previousDateKey(key: string): string {
+  const { y, m, d } = parseKey(key);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
 function parseKey(key: string) {
   const [y, m, d] = key.split("-").map(Number);
   return { y, m, d };

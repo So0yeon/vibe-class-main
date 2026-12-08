@@ -2,7 +2,8 @@
 
 import { kstDateKey } from "@/lib/season";
 
-export type RankedGame = "catch" | "jump" | "stack";
+export type RankedGame =
+  "catch" | "jump" | "stack" | "memory" | "snowball" | "sled";
 
 /** 게임 이름·단위와, 정상적인 플레이로는 넘기 힘든 점수 상한 */
 export const RANKED_GAMES: Record<
@@ -12,6 +13,9 @@ export const RANKED_GAMES: Record<
   catch: { name: "눈송이 받기", unit: "점", maxScore: 5000 },
   jump: { name: "바이비 점프", unit: "m", maxScore: 2500 },
   stack: { name: "선물 쌓기", unit: "층", maxScore: 300 },
+  memory: { name: "먹물 기억력", unit: "단계", maxScore: 60 },
+  snowball: { name: "눈싸움", unit: "점", maxScore: 250 },
+  sled: { name: "바이비 썰매", unit: "m", maxScore: 5000 },
 };
 
 export function isRankedGame(value: unknown): value is RankedGame {

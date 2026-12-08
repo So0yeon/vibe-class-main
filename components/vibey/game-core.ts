@@ -11,6 +11,10 @@ export type GameInput = {
   right: boolean;
   /** 지난 프레임 이후 클릭·터치·스페이스를 눌렀는지 */
   press: boolean;
+  /** 그때 누른 자리 (논리 좌표). 키보드면 null */
+  pressAt: { x: number; y: number } | null;
+  /** 지난 프레임 이후 누른 숫자 키 1~9 */
+  digit: number | null;
 };
 
 /** 다음 이동 목표로 부드럽게 다가가는 x 좌표 계산 */

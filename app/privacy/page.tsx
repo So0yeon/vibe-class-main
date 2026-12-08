@@ -95,9 +95,52 @@ export default function PrivacyPage() {
 
         <ul className="mt-3 list-disc space-y-1 pl-5">
           <li>Vercel Inc.: 웹사이트 호스팅 및 서버 운영</li>
-          <li>Supabase Inc.: 댓글·랭킹 등 데이터 저장</li>
+          <li>Supabase Pte. Ltd.: 댓글·랭킹 등 데이터 저장</li>
           <li>Cloudflare, Inc.: 방문 통계 분석(Cloudflare Web Analytics)</li>
         </ul>
+
+        <h3 className="mt-5 font-semibold text-ivory">국외 이전 안내</h3>
+        <p className="mt-1">
+          위 업체의 서버가 해외에 있어, 서비스 제공에 필요한 처리위탁·보관을
+          위해 다음과 같이 정보가 국외로 이전됩니다. 정보는 이용자가 사이트에
+          접속하거나 댓글·랭킹을 등록할 때 네트워크를 통해 전송됩니다.
+        </p>
+        <ul className="mt-3 list-disc space-y-3 pl-5">
+          <li>
+            Supabase Pte. Ltd. (privacy@supabase.com)
+            <br />
+            이전 국가: 인도(뭄바이)
+            <br />
+            이전 항목: 제2조의 댓글·랭킹 정보와 집계 숫자
+            <br />
+            목적 및 기간: 데이터 저장, 제3조의 보유기간까지
+          </li>
+          <li>
+            Vercel Inc. (privacy@vercel.com)
+            <br />
+            이전 국가: 미국(접속 지역에 따라 한국 등 가까운 서버를 거칠 수 있음)
+            <br />
+            이전 항목: 접속 기록, 댓글·랭킹 등록 시 입력한 정보
+            <br />
+            목적 및 기간: 웹사이트 제공, 해당 업체의 정책에 따른 기간
+          </li>
+          <li>
+            Cloudflare, Inc. (privacyquestions@cloudflare.com)
+            <br />
+            이전 국가: 미국 등 Cloudflare 서버 소재국
+            <br />
+            이전 항목: 방문한 페이지, 브라우저 정보 등 접속 정보
+            <br />
+            목적 및 기간: 방문 통계 분석, 해당 업체의 정책에 따른 기간
+          </li>
+        </ul>
+        <p className="mt-3">
+          댓글과 랭킹을 등록하지 않으면 해당 정보의 이전을 거부할 수 있으며, 이
+          경우에도 수업자료와 미니게임은 그대로 이용할 수 있습니다. 방문 통계는
+          브라우저의 추적·광고 차단 기능으로 거부할 수 있습니다. 접속 기록은
+          웹사이트 제공에 꼭 필요하여, 이전을 원하지 않으면 사이트 이용을
+          중단해야 합니다.
+        </p>
 
         <h2 className="mt-8 mb-2 text-xl font-semibold">
           제6조(쿠키와 브라우저 저장소)

@@ -2,53 +2,47 @@
 
 import { useRef, useState } from "react";
 import { GameShell } from "@/components/vibey/GameShell";
+import { GAME_H, GAME_W } from "@/components/vibey/game-core";
 import {
-  GAME_H,
-  GAME_W,
+  SIZE,
+  newJumpWorld,
+  stepJump,
+  type Cloud,
+  type JumpEnd,
+  type Platform,
+} from "@/components/vibey/jump-world";
+import {
   drawBackdrop,
-  steer,
   useCanvasGame,
   useVibeyImage,
 } from "@/components/vibey/useCanvasGame";
-import { bestScoreStore } from "@/lib/vibey";
+import { bestScoreStore, finishGame } from "@/lib/vibey";
 
-type Platform = { x: number; y: number; w: number; vx: number };
-
-const SIZE = 44;
-const GRAVITY = 0.22;
-const BOUNCE = -7.3;
-const CAMERA_LINE = 150;
-
-function makePlatform(y: number, height: number): Platform {
-  const w = Math.max(34, 54 - height / 400);
-  const moving = height > 600 && Math.random() < 0.3;
-  return {
-    x: Math.random() * (GAME_W - w),
-    y,
-    w,
-    vx: moving
-      ? (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.6)
-      : 0,
-  };
-}
-
-function newWorld() {
-  const platforms: Platform[] = [
-    { x: GAME_W / 2 - 30, y: GAME_H - 30, w: 60, vx: 0 },
-  ];
-  for (let y = GAME_H - 76; y > -20; y -= 46)
-    platforms.push(makePlatform(y, 0));
-  return {
-    x: GAME_W / 2,
-    y: GAME_H - 30 - SIZE / 2,
-    vy: BOUNCE,
-    t: 0,
-    height: 0,
-    platforms,
-  };
-}
+const END_NOTES: Record<JumpEnd, string> = {
+  fall: "아래로 떨어졌어요",
+  cloud: "먹구름에 부딪혔어요",
+  storm: "눈보라에 따라잡혔어요",
+};
 
 function drawPlatform(ctx: CanvasRenderingContext2D, p: Platform) {
+  if (p.ice) {
+    // 금이 간 얼음 가지
+    ctx.fillStyle = "#8fc6dd";
+    ctx.beginPath();
+    ctx.roundRect(p.x - 1, p.y - 3, p.w + 2, 8, 3);
+    ctx.fill();
+    ctx.strokeStyle = "#2f6178";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (const at of [0.3, 0.65]) {
+      const x = p.x + p.w * at;
+      ctx.moveTo(x, p.y - 3);
+      ctx.lineTo(x + 3, p.y);
+      ctx.lineTo(x - 1, p.y + 5);
+    }
+    ctx.stroke();
+    return;
+  }
   // 나뭇가지 + 위에 쌓인 눈
   ctx.fillStyle = "#6b4f33";
   ctx.beginPath();
@@ -60,70 +54,74 @@ function drawPlatform(ctx: CanvasRenderingContext2D, p: Platform) {
   ctx.fill();
 }
 
-/** 눈 덮인 나뭇가지를 밟고 하늘 높이 올라가는 게임 */
+function drawCloud(ctx: CanvasRenderingContext2D, c: Cloud) {
+  // 어두운 배경에서도 위험해 보이도록 붉은 테두리 + 번개
+  ctx.beginPath();
+  ctx.arc(c.x - 9, c.y, 8, Math.PI * 0.5, Math.PI * 1.5);
+  ctx.arc(c.x - 1, c.y - 5, 9, Math.PI, Math.PI * 1.85);
+  ctx.arc(c.x + 10, c.y, 8, Math.PI * 1.5, Math.PI * 0.5);
+  ctx.closePath();
+  ctx.fillStyle = "#59606e";
+  ctx.fill();
+  ctx.strokeStyle = "#d9627c";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.fillStyle = "#ffd76a";
+  ctx.beginPath();
+  ctx.moveTo(c.x + 2, c.y - 3);
+  ctx.lineTo(c.x - 5, c.y + 8);
+  ctx.lineTo(c.x, c.y + 8);
+  ctx.lineTo(c.x - 2, c.y + 16);
+  ctx.lineTo(c.x + 6, c.y + 5);
+  ctx.lineTo(c.x + 1, c.y + 5);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawStorm(ctx: CanvasRenderingContext2D, top: number, t: number) {
+  if (top > GAME_H + 10) return;
+  for (const [offset, alpha] of [
+    [0, 0.35],
+    [10, 0.75],
+  ]) {
+    ctx.fillStyle = `rgba(226,234,240,${alpha})`;
+    ctx.beginPath();
+    ctx.moveTo(0, GAME_H);
+    for (let x = 0; x <= GAME_W; x += 8) {
+      ctx.lineTo(x, top + offset + Math.sin(x / 18 + t / 9 + offset) * 5);
+    }
+    ctx.lineTo(GAME_W, GAME_H);
+    ctx.fill();
+  }
+}
+
+/** 눈보라에 쫓기며 나뭇가지를 밟고 올라가는 게임. 먹구름에 닿으면 끝 */
 export function JumpGame() {
   const [phase, setPhase] = useState<"ready" | "playing" | "over">("ready");
   const [meters, setMeters] = useState(0);
+  const [end, setEnd] = useState<JumpEnd>("fall");
   const best = bestScoreStore.useValue().jump;
-  const world = useRef(newWorld());
+  const world = useRef(newJumpWorld());
   const up = useVibeyImage({ mood: "happy", stage: 2 });
   const down = useVibeyImage({ mood: "surprised", stage: 2 });
 
   const canvasRef = useCanvasGame(phase === "playing", (ctx, dt, input) => {
     const w = world.current;
 
-    if (dt > 0) {
-      w.t += dt;
-      w.x = Math.max(
-        SIZE / 2 - 6,
-        Math.min(GAME_W - SIZE / 2 + 6, steer(w.x, input, dt, 3.6)),
-      );
-
-      const prevBottom = w.y + SIZE / 2;
-      w.vy += GRAVITY * dt;
-      w.y += w.vy * dt;
-      const bottom = w.y + SIZE / 2;
-
-      for (const p of w.platforms) {
-        if (p.vx) {
-          p.x += p.vx * dt;
-          if (p.x < 0 || p.x + p.w > GAME_W) p.vx *= -1;
-        }
-        const over = w.x > p.x - 8 && w.x < p.x + p.w + 8;
-        if (w.vy > 0 && over && prevBottom <= p.y + 2 && bottom >= p.y - 3) {
-          w.y = p.y - 3 - SIZE / 2;
-          w.vy = BOUNCE;
-        }
-      }
-
-      // 카메라: 기준선 위로 올라가면 세상을 아래로 민다
-      if (w.y < CAMERA_LINE) {
-        const shift = CAMERA_LINE - w.y;
-        w.y = CAMERA_LINE;
-        w.height += shift;
-        w.platforms.forEach((p) => (p.y += shift));
-        w.platforms = w.platforms.filter((p) => p.y < GAME_H + 10);
-        let top = Math.min(...w.platforms.map((p) => p.y));
-        const gap = 44 + Math.min(26, w.height / 300);
-        while (top > -10) {
-          top -= gap;
-          w.platforms.push(makePlatform(top, w.height));
-        }
-        const m = Math.floor(w.height / 10);
-        setMeters((prev) => (prev === m ? prev : m));
-      }
-
-      if (w.y - SIZE / 2 > GAME_H) {
+    if (dt > 0 && !w.end) {
+      stepJump(w, dt, input);
+      const m = Math.floor(w.height / 10);
+      setMeters(m);
+      if (w.end) {
+        setEnd(w.end);
         setPhase("over");
-        const m = Math.floor(w.height / 10);
-        if (m > bestScoreStore.get().jump) {
-          bestScoreStore.update((b) => ({ ...b, jump: m }));
-        }
+        finishGame("jump", m);
       }
     }
 
     drawBackdrop(ctx, w.t + w.height / 4);
     w.platforms.forEach((p) => drawPlatform(ctx, p));
+    w.clouds.forEach((c) => drawCloud(ctx, c));
 
     const img = w.vy < 0 ? up.current : down.current;
     if (img?.complete) {
@@ -136,10 +134,11 @@ export function JumpGame() {
         SIZE * squash,
       );
     }
+    drawStorm(ctx, w.storm, w.t);
   });
 
   const start = () => {
-    world.current = newWorld();
+    world.current = newJumpWorld();
     setMeters(0);
     setPhase("playing");
     canvasRef.current?.focus();
@@ -147,14 +146,16 @@ export function JumpGame() {
 
   return (
     <GameShell
+      game="jump"
       canvasRef={canvasRef}
       phase={phase}
       onStart={start}
       title="바이비 점프"
-      howTo="눈 덮인 가지를 밟고 높이높이! 골드 가지는 움직여요."
+      howTo="눈보라가 쫓아와요! 먹구름은 피하고, 얼음 가지는 한 번 밟으면 부서져요."
       score={meters}
       best={best}
       unit="m"
+      overNote={END_NOTES[end]}
     />
   );
 }

@@ -6,6 +6,7 @@ export const MEDIA_BUCKET = "media";
 /**
  * 관리자 전용 Supabase 클라이언트 (service_role 키 — RLS를 우회한다).
  * 반드시 requireAdmin()으로 로그인을 확인한 뒤에만 사용한다.
+ * 예외: /api/ranking은 로그인 없이 쓰되, 입력을 모두 검증하고 랭킹 RPC만 부른다.
  * 캐시 없이 항상 최신 데이터를 읽는다.
  */
 export function getSupabaseAdminClient(): SupabaseClient {

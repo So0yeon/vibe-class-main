@@ -6,10 +6,10 @@ type Props = VibeyLook & {
   alt?: string;
 };
 
-export function Vibey({ mood, stage, className, alt = "" }: Props) {
+export function Vibey({ mood, stage, outfit, className, alt = "" }: Props) {
   return (
     <img
-      src={vibeyDataUri({ mood, stage })}
+      src={vibeyDataUri({ mood, stage, outfit })}
       alt={alt}
       draggable={false}
       className={`select-none ${className ?? ""}`}

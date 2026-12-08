@@ -1,18 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { vibeyDataUri, type VibeyLook } from "@/lib/vibey";
-
-/** 미니게임 캔버스의 논리 크기. 화면에서는 너비에 맞춰 늘어난다 */
-export const GAME_W = 240;
-export const GAME_H = 360;
-
-export type GameInput = {
-  /** 포인터가 가리키는 x (논리 좌표). 키보드로 움직이면 null */
-  pointerX: number | null;
-  left: boolean;
-  right: boolean;
-};
+import { GAME_H, GAME_W, type GameInput } from "@/components/vibey/game-core";
+import { vibeyDataUri, wardrobeStore, type VibeyLook } from "@/lib/vibey";
 
 type Frame = (
   ctx: CanvasRenderingContext2D,
@@ -32,6 +22,7 @@ export function useCanvasGame(running: boolean, frame: Frame) {
     pointerX: null,
     left: false,
     right: false,
+    press: false,
   });
 
   useEffect(() => {
@@ -55,10 +46,19 @@ export function useCanvasGame(running: boolean, frame: Frame) {
     const onPointer = (e: PointerEvent) => {
       input.current.pointerX = toLocalX(e.clientX);
     };
+    const onDown = (e: PointerEvent) => {
+      onPointer(e);
+      if (e.isPrimary && e.button === 0) input.current.press = true;
+    };
     const onLeave = () => {
       input.current.pointerX = null;
     };
     const onKey = (down: boolean) => (e: KeyboardEvent) => {
+      if (e.key === " ") {
+        if (down && !e.repeat) input.current.press = true;
+        e.preventDefault();
+        return;
+      }
       if (e.key === "ArrowLeft" || e.key === "a") input.current.left = down;
       else if (e.key === "ArrowRight" || e.key === "d")
         input.current.right = down;
@@ -70,7 +70,7 @@ export function useCanvasGame(running: boolean, frame: Frame) {
     const keyUp = onKey(false);
 
     canvas.addEventListener("pointermove", onPointer);
-    canvas.addEventListener("pointerdown", onPointer);
+    canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointerleave", onLeave);
     canvas.addEventListener("keydown", keyDown);
     canvas.addEventListener("keyup", keyUp);
@@ -81,6 +81,7 @@ export function useCanvasGame(running: boolean, frame: Frame) {
       const dt = Math.min(2, (now - last) / (1000 / 60));
       last = now;
       frameRef.current(ctx, running ? dt : 0, input.current);
+      input.current.press = false;
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -88,7 +89,7 @@ export function useCanvasGame(running: boolean, frame: Frame) {
     return () => {
       cancelAnimationFrame(raf);
       canvas.removeEventListener("pointermove", onPointer);
-      canvas.removeEventListener("pointerdown", onPointer);
+      canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointerleave", onLeave);
       canvas.removeEventListener("keydown", keyDown);
       canvas.removeEventListener("keyup", keyUp);
@@ -98,32 +99,17 @@ export function useCanvasGame(running: boolean, frame: Frame) {
   return canvasRef;
 }
 
-/** 캔버스에 그릴 바이비 이미지 (한 번만 로드) */
+/** 캔버스에 그릴, 내가 꾸민 차림의 바이비 이미지 */
 export function useVibeyImage(look: VibeyLook) {
   const ref = useRef<HTMLImageElement | null>(null);
-  const key = `${look.mood}-${look.stage}`;
+  const { equipped } = wardrobeStore.useValue();
+  const src = vibeyDataUri({ ...look, outfit: equipped });
   useEffect(() => {
     const img = new Image();
-    img.src = vibeyDataUri(look);
+    img.src = src;
     ref.current = img;
-    // look 객체 대신 key로 비교한다
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [src]);
   return ref;
-}
-
-/** 다음 이동 목표로 부드럽게 다가가는 x 좌표 계산 */
-export function steer(
-  x: number,
-  input: GameInput,
-  dt: number,
-  speed = 4.2,
-): number {
-  if (input.pointerX !== null)
-    return x + (input.pointerX - x) * Math.min(1, 0.22 * dt);
-  if (input.left) return x - speed * dt;
-  if (input.right) return x + speed * dt;
-  return x;
 }
 
 export function drawBackdrop(ctx: CanvasRenderingContext2D, t: number) {

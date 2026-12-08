@@ -18,6 +18,9 @@ export default async function AdminPanelLayout({ children }: { children: React.R
           <Link href="/admin/comments" className="text-slate-400 hover:text-slate-100">
             댓글
           </Link>
+          <Link href="/admin/ranking" className="text-slate-400 hover:text-slate-100">
+            랭킹
+          </Link>
           <Link href="/admin/about" className="text-slate-400 hover:text-slate-100">
             소개 섹션
           </Link>

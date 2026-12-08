@@ -3,6 +3,12 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { mapAboutRow, type AboutContent, type AboutRow } from "@/lib/about";
 import { extractSubjects, type GameItem } from "@/lib/games";
 import { GAME_COLUMNS, mapGameRow, type GameRow } from "@/lib/games-data";
+import {
+  RANKED_GAMES,
+  kstWeekKey,
+  type RankEntry,
+  type RankedGame,
+} from "@/lib/ranking";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
 /** 관리자 목록: 비공개 항목까지 전부 */
@@ -80,6 +86,27 @@ export async function getRecentCommentsForAdmin(limit = 200): Promise<AdminComme
     reportCount: r.report_count as number,
     hidden: r.hidden as boolean,
   }));
+}
+
+/** 이번 주 미니게임 랭킹. supabase/ranking.sql을 아직 실행하지 않았으면 null */
+export async function getWeeklyRankingForAdmin(): Promise<
+  { game: RankedGame; entries: RankEntry[] }[] | null
+> {
+  await requireAdmin();
+  const supabase = getSupabaseAdminClient();
+  const week = kstWeekKey();
+  const boards = await Promise.all(
+    (Object.keys(RANKED_GAMES) as RankedGame[]).map(async (game) => {
+      const { data, error } = await supabase.rpc("get_game_ranking", {
+        p_game: game,
+        p_week: week,
+        p_limit: 50,
+      });
+      if (error) console.error("getWeeklyRankingForAdmin failed:", error);
+      return error ? null : { game, entries: (data ?? []) as RankEntry[] };
+    }),
+  );
+  return boards.every((b) => b !== null) ? boards : null;
 }
 
 /** 게임 수정 화면의 과목 선택지: 지금 쓰이는 모든 태그 (기본 과목 순서 우선) */

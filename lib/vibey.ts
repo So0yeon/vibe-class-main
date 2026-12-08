@@ -4,6 +4,15 @@
  */
 
 import { createJsonStore } from "@/lib/local-store";
+import type { RankedGame } from "@/lib/ranking";
+import {
+  DEFAULT_HAT,
+  DEFAULT_SCARF,
+  outfitSvg,
+  type Outfit,
+  type OutfitItem,
+  type OutfitSlot,
+} from "@/lib/vibey-outfit";
 
 export type VibeyMood = "normal" | "happy" | "surprised" | "sleepy";
 
@@ -11,6 +20,7 @@ export type VibeyLook = {
   mood?: VibeyMood;
   /** 1: 아기(장식 없음) 2: 꼬마(골드 목도리) 3: 어른(목도리 + 니트 모자) */
   stage?: 1 | 2 | 3;
+  outfit?: Outfit;
 };
 
 const BODY = "#A98BEA";
@@ -41,6 +51,7 @@ function mouth(mood: VibeyMood): string {
 export function vibeySvg({
   mood = "normal",
   stage = 2,
+  outfit,
 }: VibeyLook = {}): string {
   const tentacles = [
     "M30 72q-10 18 0 32",
@@ -55,18 +66,13 @@ export function vibeySvg({
     )
     .join("");
 
-  // 장식은 무늬 없이 단색으로만
-  const scarf =
-    stage >= 2
-      ? `<path d="M23 69q37 16 74 0v8q-37 16-74 0z" fill="#D6B47A"/><path d="M78 76l6 20 9-3-5-18z" fill="#C9A160"/>`
-      : "";
+  // 꾸미기 아이템이 있으면 성장 단계의 기본 장식 대신 입는다
+  const neck =
+    outfitSvg("neck", outfit?.neck) ?? (stage >= 2 ? DEFAULT_SCARF : "");
+  const hat = outfitSvg("hat", outfit?.hat) ?? (stage >= 3 ? DEFAULT_HAT : "");
+  const face = outfitSvg("face", outfit?.face) ?? "";
 
-  const hat =
-    stage >= 3
-      ? `<path d="M31 30q29-30 58 0q-29-9-58 0z" fill="#ECE6D9"/><path d="M30 31q30-10 60 0v7q-30-10-60 0z" fill="#ECE6D9"/><circle cx="60" cy="8" r="7" fill="#ECE6D9"/>`
-      : "";
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${tentacles}<path d="M60 14c28 0 40 22 40 44 0 15-9 22-40 22s-40-7-40-22c0-22 12-44 40-44z" fill="${BODY}"/>${eyes(mood)}${mouth(mood)}${scarf}${hat}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${tentacles}<path d="M60 14c28 0 40 22 40 44 0 15-9 22-40 22s-40-7-40-22c0-22 12-44 40-44z" fill="${BODY}"/>${eyes(mood)}${mouth(mood)}${face}${neck}${hat}</svg>`;
 }
 
 export function vibeyDataUri(look: VibeyLook = {}): string {
@@ -91,10 +97,58 @@ export const petStore = createJsonStore<PetState>("vibeclass:vibey-pet", {
   lastVisit: null,
 });
 
-export const bestScoreStore = createJsonStore<{ catch: number; jump: number }>(
-  "vibeclass:vibey-best",
-  { catch: 0, jump: 0 },
+/* ───────────────────────── 미니게임 기록 ───────────────────────── */
+
+// 난이도가 바뀌면 예전 기록과 비교할 수 없어 키의 버전을 올린다
+export const bestScoreStore = createJsonStore<Record<RankedGame, number>>(
+  "vibeclass:vibey-best-v2",
+  { catch: 0, jump: 0, stack: 0 },
 );
+
+/** 한 판에 버는 눈송이. 보통 실력이면 어느 게임이든 30개 안팎 */
+export function coinsFor(game: RankedGame, score: number): number {
+  return game === "stack" ? score * 2 : Math.ceil(score / 10);
+}
+
+/** 게임이 끝나면 최고 기록을 갱신하고 눈송이를 지급한다 */
+export function finishGame(game: RankedGame, score: number) {
+  if (score > bestScoreStore.get()[game]) {
+    bestScoreStore.update((b) => ({ ...b, [game]: score }));
+  }
+  wardrobeStore.update((s) => ({
+    ...s,
+    coins: s.coins + coinsFor(game, score),
+  }));
+}
+
+/* ───────────────────────── 꾸미기 ───────────────────────── */
+
+export const wardrobeStore = createJsonStore<{
+  coins: number;
+  owned: string[];
+  equipped: Outfit;
+}>("vibeclass:vibey-wardrobe", { coins: 0, owned: [], equipped: {} });
+
+export function equipOutfit(slot: OutfitSlot, id: string | null) {
+  wardrobeStore.update((s) => ({
+    ...s,
+    equipped: { ...s.equipped, [slot]: id },
+  }));
+}
+
+/** 사자마자 입는다. 눈송이가 모자라거나 이미 있으면 false */
+export function buyOutfit(item: OutfitItem): boolean {
+  const { coins, owned } = wardrobeStore.get();
+  if (coins < item.price || owned.includes(item.id)) return false;
+  wardrobeStore.update((s) => ({
+    coins: s.coins - item.price,
+    owned: [...s.owned, item.id],
+    equipped: { ...s.equipped, [item.slot]: item.id },
+  }));
+  return true;
+}
+
+/* ───────────────────────── 성장 단계 ───────────────────────── */
 
 export function petXp(s: PetState): number {
   return s.pets + s.snacks * 3 + s.visits * 15;

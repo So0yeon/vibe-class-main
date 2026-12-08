@@ -1,8 +1,9 @@
 "use client";
 
-import { Coffee, Hand } from "lucide-react";
+import { Coffee, Hand, Shirt, Snowflake } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Vibey } from "@/components/vibey/Vibey";
+import { Wardrobe } from "@/components/vibey/Wardrobe";
 import { kstDateKey } from "@/lib/season";
 import { toast } from "@/lib/ui-events";
 import {
@@ -10,8 +11,10 @@ import {
   petStore,
   petXp,
   stageOf,
+  wardrobeStore,
   type VibeyMood,
 } from "@/lib/vibey";
+import type { OutfitItem } from "@/lib/vibey-outfit";
 
 const IDLE_MS = 25_000;
 const SNACK_COOLDOWN_MS = 8_000;
@@ -31,7 +34,7 @@ export function recordVisit() {
   });
 }
 
-/** 쓰다듬고 코코아를 주면 자라는 다마고치 같은 바이비 */
+/** 쓰다듬고 코코아를 주면 자라고, 미니게임에서 모은 눈송이로 꾸미는 바이비 */
 export function PetVibey() {
   const state = petStore.useValue();
   const xp = petXp(state);
@@ -41,6 +44,9 @@ export function PetVibey() {
   const [hearts, setHearts] = useState<{ id: number; x: number }[]>([]);
   const [snackReady, setSnackReady] = useState(true);
   const [lastAction, setLastAction] = useState(0);
+  const [dressing, setDressing] = useState(false);
+  const [trying, setTrying] = useState<OutfitItem | null>(null);
+  const { coins, equipped } = wardrobeStore.useValue();
   const moodTimer = useRef<number>(0);
 
   // 한동안 아무도 안 놀아주면 꾸벅꾸벅 존다
@@ -110,6 +116,9 @@ export function PetVibey() {
           <Vibey
             mood={mood}
             stage={stage.stage}
+            outfit={
+              trying ? { ...equipped, [trying.slot]: trying.id } : equipped
+            }
             className={`transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:scale-90 ${
               stage.stage === 1
                 ? "h-24 w-24"
@@ -163,6 +172,24 @@ export function PetVibey() {
           {snackReady ? "코코아" : "후후…"}
         </button>
       </div>
+
+      <button
+        type="button"
+        aria-expanded={dressing}
+        onClick={() => {
+          setDressing((v) => !v);
+          setTrying(null);
+        }}
+        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-line-strong py-2 text-xs text-mist transition hover:border-gold/50 hover:text-ivory"
+      >
+        <Shirt className="h-3.5 w-3.5" aria-hidden />
+        {dressing ? "옷장 닫기" : "꾸미기"}
+        <Snowflake className="ml-1 h-3 w-3 text-gold-soft" aria-hidden />
+        <span className="font-mono text-ivory">
+          {coins.toLocaleString("ko-KR")}
+        </span>
+      </button>
+      {dressing && <Wardrobe trying={trying} onTry={setTrying} />}
 
       <dl className="mt-4 grid grid-cols-3 gap-1 border-t border-line pt-3 text-[10px] text-fog">
         <div>

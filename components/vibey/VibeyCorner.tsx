@@ -8,8 +8,9 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
-import { Vibey } from "@/components/vibey/Vibey";
+import { MyVibey } from "@/components/vibey/MyVibey";
 import {
+  ARCADE_GAMES,
   ArcadeMenu,
   ArcadeStage,
   type ArcadeGame,
@@ -109,7 +110,7 @@ function Wing({
           opacity: open ? 0 : 1,
         }}
       >
-        <Vibey
+        <MyVibey
           mood="sleepy"
           stage={1}
           className="vibey-bob h-9 w-9 transition group-hover:scale-110"
@@ -190,13 +191,7 @@ export function VibeyCorner() {
   }, []);
 
   if (wide) {
-    return (
-      <Wing
-        side="right"
-        title="Play with Vibey"
-        games={["pet", "catch", "jump"]}
-      />
-    );
+    return <Wing side="right" title="Play with Vibey" games={ARCADE_GAMES} />;
   }
 
   const toggle = () => {
@@ -217,7 +212,7 @@ export function VibeyCorner() {
         {open ? (
           <X className="h-5 w-5 text-ivory" />
         ) : (
-          <Vibey mood="happy" stage={2} className="vibey-bob h-11 w-11" />
+          <MyVibey mood="happy" stage={2} className="vibey-bob h-11 w-11" />
         )}
       </button>
 
@@ -233,11 +228,7 @@ export function VibeyCorner() {
             Play with Vibey
           </p>
           <div className="mx-auto max-w-[280px]">
-            <Launcher
-              games={["pet", "catch", "jump"]}
-              game={game}
-              setGame={setGame}
-            />
+            <Launcher games={ARCADE_GAMES} game={game} setGame={setGame} />
           </div>
         </div>
       )}

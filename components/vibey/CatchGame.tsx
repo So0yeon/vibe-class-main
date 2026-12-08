@@ -4,41 +4,20 @@ import { Heart } from "lucide-react";
 import { useRef, useState } from "react";
 import { GameShell } from "@/components/vibey/GameShell";
 import {
-  GAME_H,
-  GAME_W,
+  LIVES,
+  PLAYER_Y,
+  comboMultiplier,
+  newCatchWorld,
+  stepCatch,
+  type Item,
+} from "@/components/vibey/catch-world";
+import { GAME_H, GAME_W } from "@/components/vibey/game-core";
+import {
   drawBackdrop,
-  steer,
   useCanvasGame,
   useVibeyImage,
 } from "@/components/vibey/useCanvasGame";
-import { bestScoreStore } from "@/lib/vibey";
-
-type Kind = "snow" | "gift" | "coal";
-type Item = { x: number; y: number; vy: number; kind: Kind; spin: number };
-type Pop = { x: number; y: number; text: string; life: number };
-
-const LIVES = 3;
-const PLAYER_Y = 296;
-
-function newWorld() {
-  return {
-    x: GAME_W / 2,
-    t: 0,
-    spawn: 0,
-    items: [] as Item[],
-    pops: [] as Pop[],
-    score: 0,
-    lives: LIVES,
-    hurt: 0,
-  };
-}
-
-function pickKind(): Kind {
-  const r = Math.random();
-  if (r < 0.12) return "gift";
-  if (r < 0.32) return "coal";
-  return "snow";
-}
+import { bestScoreStore, finishGame } from "@/lib/vibey";
 
 function drawItem(ctx: CanvasRenderingContext2D, it: Item) {
   ctx.save();
@@ -72,75 +51,39 @@ function drawItem(ctx: CanvasRenderingContext2D, it: Item) {
     ctx.lineTo(-7, 5);
     ctx.closePath();
     ctx.fill();
+    // 어두운 배경에 묻히지 않도록
+    ctx.strokeStyle = "#d9627c";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,0.15)";
     ctx.fillRect(-3, -4, 3, 2);
   }
   ctx.restore();
 }
 
-/** 떨어지는 눈송이(+1)와 선물(+5)을 받고, 석탄은 피하는 게임 */
+/** 눈송이(+1)와 선물(+5)을 받는 게임. 눈송이를 놓치거나 석탄에 맞으면 하트를 잃는다 */
 export function CatchGame() {
   const [phase, setPhase] = useState<"ready" | "playing" | "over">("ready");
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(LIVES);
+  const [multiplier, setMultiplier] = useState(1);
   const best = bestScoreStore.useValue().catch;
-  const world = useRef(newWorld());
+  const world = useRef(newCatchWorld());
   const happy = useVibeyImage({ mood: "happy", stage: 2 });
   const ouch = useVibeyImage({ mood: "surprised", stage: 2 });
 
   const canvasRef = useCanvasGame(phase === "playing", (ctx, dt, input) => {
     const w = world.current;
 
-    if (dt > 0) {
-      w.t += dt;
-      w.x = Math.max(22, Math.min(GAME_W - 22, steer(w.x, input, dt)));
-      w.hurt = Math.max(0, w.hurt - dt);
-
-      w.spawn -= dt;
-      if (w.spawn <= 0) {
-        w.spawn = Math.max(16, 44 - w.score * 0.12);
-        w.items.push({
-          x: 12 + Math.random() * (GAME_W - 24),
-          y: -12,
-          vy: 1.25 + Math.min(2.2, w.score * 0.01) + Math.random() * 0.6,
-          kind: pickKind(),
-          spin: Math.random() * Math.PI,
-        });
+    if (dt > 0 && w.lives > 0) {
+      stepCatch(w, dt, input);
+      setScore(w.score);
+      setLives(w.lives);
+      setMultiplier(comboMultiplier(w.combo));
+      if (w.lives <= 0) {
+        setPhase("over");
+        finishGame("catch", w.score);
       }
-
-      for (const it of w.items) {
-        it.y += it.vy * dt;
-        it.spin += 0.03 * dt;
-        const caught =
-          Math.abs(it.x - w.x) < 24 &&
-          it.y > PLAYER_Y + 4 &&
-          it.y < PLAYER_Y + 40;
-        if (!caught) continue;
-        it.y = GAME_H + 100; // 지운다
-        if (it.kind === "coal") {
-          w.lives -= 1;
-          w.hurt = 36;
-          w.pops.push({ x: w.x, y: PLAYER_Y, text: "앗!", life: 40 });
-          setLives(w.lives);
-          if (w.lives <= 0) {
-            setPhase("over");
-            if (w.score > bestScoreStore.get().catch) {
-              bestScoreStore.update((b) => ({ ...b, catch: w.score }));
-            }
-          }
-        } else {
-          const gain = it.kind === "gift" ? 5 : 1;
-          w.score += gain;
-          w.pops.push({ x: it.x, y: PLAYER_Y, text: `+${gain}`, life: 36 });
-          setScore(w.score);
-        }
-      }
-      w.items = w.items.filter((it) => it.y < GAME_H + 20);
-      for (const p of w.pops) {
-        p.life -= dt;
-        p.y -= 0.6 * dt;
-      }
-      w.pops = w.pops.filter((p) => p.life > 0);
     }
 
     drawBackdrop(ctx, w.t);
@@ -168,27 +111,29 @@ export function CatchGame() {
     ctx.textAlign = "center";
     for (const p of w.pops) {
       ctx.globalAlpha = Math.min(1, p.life / 20);
-      ctx.fillStyle = p.text === "앗!" ? "#f3c3cd" : "#ead5a8";
+      ctx.fillStyle = p.bad ? "#f3c3cd" : "#ead5a8";
       ctx.fillText(p.text, p.x, p.y);
     }
     ctx.globalAlpha = 1;
   });
 
   const start = () => {
-    world.current = newWorld();
+    world.current = newCatchWorld();
     setScore(0);
     setLives(LIVES);
+    setMultiplier(1);
     setPhase("playing");
     canvasRef.current?.focus();
   };
 
   return (
     <GameShell
+      game="catch"
       canvasRef={canvasRef}
       phase={phase}
       onStart={start}
       title="눈송이 받기"
-      howTo="눈송이 +1, 선물 +5. 석탄은 피해요!"
+      howTo="눈송이를 놓치거나 석탄에 맞으면 하트가 깎여요. 연속으로 받으면 점수 2배, 3배!"
       score={score}
       best={best}
       hud={
@@ -196,6 +141,9 @@ export function CatchGame() {
           className="flex items-center gap-0.5"
           aria-label={`남은 목숨 ${lives}`}
         >
+          {multiplier > 1 && (
+            <span className="mr-1.5 text-gold-soft">x{multiplier}</span>
+          )}
           {Array.from({ length: LIVES }, (_, i) => (
             <Heart
               key={i}

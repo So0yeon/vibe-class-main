@@ -95,14 +95,6 @@ export function SiteNav({ about, games, winter = false }: Props) {
             >
               아카이브
             </Link>
-            {winter && (
-              <Link
-                href="/#advent"
-                className="rounded-full px-3 py-2 text-mist transition hover:text-ivory"
-              >
-                어드벤트
-              </Link>
-            )}
             <button
               type="button"
               onClick={openAbout}

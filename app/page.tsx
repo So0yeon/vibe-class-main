@@ -6,7 +6,6 @@ import { Marquee } from "@/components/hero/Marquee";
 import { SiteNav } from "@/components/nav/SiteNav";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { SiteFooter } from "@/components/SiteFooter";
-import { AdventCalendar } from "@/components/winter/AdventCalendar";
 import { Snowfall } from "@/components/winter/Snowfall";
 import { getAbout } from "@/lib/about";
 import { getAllProgramStats } from "@/lib/community";
@@ -68,10 +67,6 @@ export default async function Home() {
         />
 
         <Marquee words={marqueeWords} />
-
-        {winter && games.length > 0 && (
-          <AdventCalendar games={games} serverToday={today} />
-        )}
 
         <div
           className={`mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6 lg:px-8 ${

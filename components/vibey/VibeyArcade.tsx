@@ -5,8 +5,6 @@ import {
   Brain,
   ChevronLeft,
   Gift,
-  Heart,
-  Lightbulb,
   Snowflake,
   Target,
   TreePine,
@@ -16,29 +14,15 @@ import { CatchGame } from "@/components/vibey/CatchGame";
 import { JumpGame } from "@/components/vibey/JumpGame";
 import { MemoryGame } from "@/components/vibey/MemoryGame";
 import { MyVibey } from "@/components/vibey/MyVibey";
-import { PetVibey } from "@/components/vibey/PetVibey";
-import { QuizGame } from "@/components/vibey/QuizGame";
 import { SledGame } from "@/components/vibey/SledGame";
 import { SnowballGame } from "@/components/vibey/SnowballGame";
 import { StackGame } from "@/components/vibey/StackGame";
-import { quizStore } from "@/lib/daily-quiz";
 import { RANKED_GAMES, type RankedGame } from "@/lib/ranking";
-import { kstDateKey } from "@/lib/season";
-import { useKstToday } from "@/lib/use-today";
-import {
-  bestScoreStore,
-  petStore,
-  petXp,
-  stageOf,
-  wardrobeStore,
-  type VibeyMood,
-} from "@/lib/vibey";
+import { bestScoreStore, wardrobeStore, type VibeyMood } from "@/lib/vibey";
 
-export type ArcadeGame = "pet" | "quiz" | RankedGame;
+export type ArcadeGame = RankedGame;
 
 export const ARCADE_GAMES: ArcadeGame[] = [
-  "pet",
-  "quiz",
   "stack",
   "memory",
   "snowball",
@@ -51,8 +35,6 @@ const GAMES: Record<
   ArcadeGame,
   { name: string; icon: LucideIcon; mood: VibeyMood }
 > = {
-  pet: { name: "바이비 키우기", icon: Heart, mood: "happy" },
-  quiz: { name: "초성 퀴즈", icon: Lightbulb, mood: "normal" },
   catch: { name: "눈송이 받기", icon: Snowflake, mood: "normal" },
   jump: { name: "바이비 점프", icon: ArrowUp, mood: "surprised" },
   stack: { name: "선물 쌓기", icon: Gift, mood: "happy" },
@@ -61,20 +43,13 @@ const GAMES: Record<
   sled: { name: "바이비 썰매", icon: TreePine, mood: "happy" },
 };
 
-/** 이름 아래 붙는 작은 기록 (키우기는 성장 단계, 퀴즈는 오늘 상태, 게임은 최고 점수) */
+/** 이름 아래 붙는 작은 기록 */
 function useRecord(): (game: ArcadeGame) => string {
-  const pet = petStore.useValue();
   const best = bestScoreStore.useValue();
-  const quiz = quizStore.useValue();
-  const today = useKstToday(kstDateKey());
-  return (game) => {
-    if (game === "pet") return stageOf(petXp(pet)).name;
-    if (game === "quiz")
-      return quiz.lastSolved === today ? "오늘 완료 ✓" : "하루 한 문제";
-    return best[game] > 0
+  return (game) =>
+    best[game] > 0
       ? `최고 ${best[game]}${RANKED_GAMES[game].unit}`
       : "도전!";
-  };
 }
 
 /** 고를 수 있는 미니게임 목록 */
@@ -154,8 +129,6 @@ export function ArcadeStage({
         <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
         게임 목록
       </button>
-      {game === "pet" && <PetVibey />}
-      {game === "quiz" && <QuizGame />}
       {game === "catch" && <CatchGame />}
       {game === "jump" && <JumpGame />}
       {game === "stack" && <StackGame />}

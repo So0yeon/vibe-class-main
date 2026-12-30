@@ -1,9 +1,9 @@
+import type { GameItem } from "@/lib/games";
+
 /**
  * 겨울 시즌(크리스마스) 관련 날짜 계산. 서버·클라이언트 공용.
  * 날짜는 모두 한국 시간(Asia/Seoul) 기준 "YYYY-MM-DD" 키로 다룬다.
  */
-
-import type { GameItem } from "@/lib/games";
 
 export const ADVENT_DAYS = 25;
 

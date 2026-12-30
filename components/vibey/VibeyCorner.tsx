@@ -2,7 +2,6 @@
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import {
-  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -15,7 +14,6 @@ import {
   ArcadeStage,
   type ArcadeGame,
 } from "@/components/vibey/VibeyArcade";
-import { recordVisit } from "@/components/vibey/PetVibey";
 
 /** 본문(72rem) 바깥 여백의 폭. 여백이 충분한 1600px 이상에서만 날개를 단다 */
 const WIDE_QUERY = "(min-width: 1600px)";
@@ -185,10 +183,6 @@ export function VibeyCorner() {
   const [open, setOpen] = useState(false);
   const [game, setGame] = useState<ArcadeGame | null>(null);
   const wide = useIsWide();
-
-  useEffect(() => {
-    recordVisit();
-  }, []);
 
   if (wide) {
     return <Wing side="right" title="Play with Vibey" games={ARCADE_GAMES} />;

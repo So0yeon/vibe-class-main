@@ -125,10 +125,6 @@ export function createFlagStore(key: string, getDefault: () => boolean) {
 
 export const favoritesStore = createIdListStore("vibeclass:favorites");
 export const recentStore = createIdListStore("vibeclass:recent", 12);
-export const openedDoorsStore = createIdListStore(
-  "vibeclass:advent-opened",
-  60,
-);
 
 const prefersReducedMotion = () => {
   try {
@@ -143,7 +139,7 @@ export const snowStore = createFlagStore(
   () => !prefersReducedMotion(),
 );
 
-/** 작은 JSON 값 저장소 (바이비 키우기 상태, 게임 최고 점수 등) */
+/** 작은 JSON 값 저장소 (게임 최고 점수 등) */
 export function createJsonStore<T>(key: string, fallback: T) {
   const raw = createRawStore(key);
 

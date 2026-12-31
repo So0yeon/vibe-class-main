@@ -30,8 +30,8 @@ export function ArchFrame({ image, winter, serverToday }: Props) {
       raf = requestAnimationFrame(() => {
         const x = e.clientX / window.innerWidth - 0.5;
         const y = e.clientY / window.innerHeight - 0.5;
-        el.style.setProperty("--px", `${x * -18}px`);
-        el.style.setProperty("--py", `${y * -14}px`);
+        el.style.setProperty("--px", `${x * -10}px`);
+        el.style.setProperty("--py", `${y * -10}px`);
         el.style.setProperty("--fx", `${x * 8}px`);
         el.style.setProperty("--fy", `${y * 6}px`);
       });
@@ -44,7 +44,7 @@ export function ArchFrame({ image, winter, serverToday }: Props) {
   }, []);
 
   const badgeText = winter
-    ? "MERRY CHRISTMAS ✦ HAPPY TEACHING ✦ "
+    ? "HAPPY NEW YEAR ✦ HAPPY TEACHING ✦ "
     : "VIBE CODING ✦ FOR THE CLASSROOM ✦ ";
 
   return (
@@ -59,11 +59,9 @@ export function ArchFrame({ image, winter, serverToday }: Props) {
         style={{ transform: "translate(var(--fx), var(--fy))" }}
       />
 
-      <div className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[28px] border border-line-strong bg-ink-3 shadow-[0_50px_100px_-40px_rgba(0,0,0,0.9)]">
-        {/* 가로로 긴 대문 그림의 오른쪽 끝(바이비)이 보이도록 오른쪽 정렬.
-            오른쪽 여유는 패럴랙스 이동폭(±9px)만큼만 남겨 끝이 덜 잘리게 한다 */}
+      <div className="relative aspect-[24/25] overflow-hidden rounded-t-[999px] rounded-b-[28px] border border-line-strong bg-ink-3 shadow-[0_50px_100px_-40px_rgba(0,0,0,0.9)]">
         <div
-          className="absolute -inset-y-6 -left-6 -right-3 transition-transform duration-700 ease-out"
+          className="absolute -inset-2 transition-transform duration-700 ease-out"
           style={{ transform: "translate(var(--px), var(--py))" }}
         >
           <Image
@@ -72,7 +70,7 @@ export function ArchFrame({ image, winter, serverToday }: Props) {
             fill
             priority
             sizes="(max-width: 1024px) 80vw, 440px"
-            className="object-cover object-right"
+            className="object-cover object-center"
           />
         </div>
         {/* 성에 낀 유리 + 아래쪽 어둠 */}
@@ -143,9 +141,9 @@ export function ArchFrame({ image, winter, serverToday }: Props) {
             </div>
           ) : winter ? (
             <p className="font-display text-xl italic leading-tight text-ivory">
-              Merry
+              Happy
               <br />
-              Christmas
+              New Year
             </p>
           ) : (
             <StarMark className="h-8 w-8 text-gold" />

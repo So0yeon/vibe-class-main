@@ -1,3 +1,4 @@
+import { ApproveCommentButton } from "@/components/admin/ApproveCommentButton";
 import Link from "next/link";
 import { DeleteCommentButton } from "@/components/admin/DeleteCommentButton";
 import { getRecentCommentsForAdmin } from "@/lib/admin/data";
@@ -20,7 +21,9 @@ export default async function AdminCommentsPage() {
     <>
       <h1 className="text-xl font-bold text-slate-100">댓글</h1>
       <p className="mb-6 mt-1 text-sm text-slate-500">
-        최근 {comments.length}개 · 신고로 숨겨진 댓글 {hiddenCount}개
+        승인 대기 {comments.filter((c) => !c.approved && !c.hidden).length}개 ·
+        신고로 숨김 {hiddenCount}개 · 닉네임과 본문에 개인정보가 없는지 확인한
+        뒤 승인해 주세요.
       </p>
 
       {comments.length === 0 ? (
@@ -44,19 +47,27 @@ export default async function AdminCommentsPage() {
                   >
                     {c.gameTitle ?? "(삭제된 게임)"}
                   </Link>
+                  {!c.hidden && (
+                    <span className="text-cyan-300">
+                      {c.approved ? "공개 중" : "승인 대기"}
+                    </span>
+                  )}
                   {c.hidden && (
                     <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-300">
                       신고로 숨김
                     </span>
                   )}
                   {!c.hidden && c.reportCount > 0 && (
-                    <span className="text-amber-400/80">신고 {c.reportCount}회</span>
+                    <span className="text-amber-400/80">
+                      신고 {c.reportCount}회
+                    </span>
                   )}
                 </div>
                 <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-200">
                   {c.content}
                 </p>
               </div>
+              {!c.approved && !c.hidden && <ApproveCommentButton id={c.id} />}
               <DeleteCommentButton id={c.id} />
             </li>
           ))}

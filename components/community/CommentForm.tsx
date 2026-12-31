@@ -72,7 +72,7 @@ export function CommentForm({ onSubmit, pending, error }: Props) {
         />
       </div>
       <p id="comment-privacy" className="mb-2 text-xs text-mist">
-        댓글에 실명, 학교, 연락처를 적지 마세요.
+        관리자 승인 후 공개됩니다. 실명, 학교, 연락처를 적지 마세요.
       </p>
       <textarea
         aria-describedby="comment-privacy"

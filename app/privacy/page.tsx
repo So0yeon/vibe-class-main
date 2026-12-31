@@ -58,8 +58,8 @@ export default function PrivacyPage() {
         </ul>
 
         <p className="mt-3">
-          닉네임과 댓글은 누구나 볼 수 있으므로 이름, 학교, 연락처 등 본인이나
-          다른 사람을 알아볼 수 있는 내용을 적지 말아 주세요.
+          관리자가 승인한 댓글과 닉네임은 누구나 볼 수 있으므로 이름, 학교,
+          연락처 등 본인이나 다른 사람을 알아볼 수 있는 내용을 적지 말아 주세요.
         </p>
 
         <h2 className="mt-8 mb-2 text-xl font-semibold">

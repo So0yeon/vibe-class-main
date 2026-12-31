@@ -50,6 +50,7 @@ export function CommentSection({
   const [reportedIds, setReportedIds] = useState<Set<number>>(
     () => new Set(getReportedIds()),
   );
+  const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, startSubmitTransition] = useTransition();
   const [, startReportTransition] = useTransition();
@@ -62,27 +63,12 @@ export function CommentSection({
     const trimmed = content.trim();
     if (!trimmed) return;
 
-    const tempId = -Date.now();
-    const optimisticComment: CommentItem = {
-      id: tempId,
-      nickname: nickname.trim() || null,
-      content: trimmed,
-      createdAt: new Date().toISOString(),
-    };
-
     setFormError(null);
-    setComments((prev) => [optimisticComment, ...prev]);
-
+    setSubmitted(false);
     startSubmitTransition(async () => {
       const result = await addComment(programId, nickname, content, password);
-      if ("error" in result) {
-        setComments((prev) => prev.filter((c) => c.id !== tempId));
-        setFormError(result.error);
-        return;
-      }
-      setComments((prev) =>
-        prev.map((c) => (c.id === tempId ? result.comment : c)),
-      );
+      if ("error" in result) setFormError(result.error);
+      else setSubmitted(true);
     });
   };
 
@@ -130,6 +116,11 @@ export function CommentSection({
 
       {commentsAvailable && (
         <div className="mb-6">
+          {submitted && (
+            <p role="status" className="mb-3 text-sm text-gold-soft">
+              댓글을 접수했어요. 관리자 승인 후 공개됩니다.
+            </p>
+          )}
           <CommentForm
             onSubmit={handleAddComment}
             pending={isSubmitting}

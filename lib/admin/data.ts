@@ -19,7 +19,8 @@ export async function getAllGamesForAdmin(): Promise<GameItem[]> {
     .select(GAME_COLUMNS)
     .order("priority", { ascending: false })
     .order("created_at", { ascending: false });
-  if (error) throw new Error(`게임 목록을 불러오지 못했습니다: ${error.message}`);
+  if (error)
+    throw new Error(`게임 목록을 불러오지 못했습니다: ${error.message}`);
   return ((data ?? []) as GameRow[]).map(mapGameRow);
 }
 
@@ -30,7 +31,8 @@ export async function getGameForAdmin(id: string): Promise<GameItem | null> {
     .select(GAME_COLUMNS)
     .eq("id", id)
     .maybeSingle();
-  if (error) throw new Error(`게임 정보를 불러오지 못했습니다: ${error.message}`);
+  if (error)
+    throw new Error(`게임 정보를 불러오지 못했습니다: ${error.message}`);
   return data ? mapGameRow(data as GameRow) : null;
 }
 
@@ -42,7 +44,8 @@ export async function getAboutForAdmin(): Promise<AboutContent> {
     .select("title, paragraphs, profile_image, banner_image")
     .eq("id", 1)
     .maybeSingle();
-  if (error) throw new Error(`소개 섹션을 불러오지 못했습니다: ${error.message}`);
+  if (error)
+    throw new Error(`소개 섹션을 불러오지 못했습니다: ${error.message}`);
   return mapAboutRow(data as AboutRow | null);
 }
 
@@ -54,17 +57,24 @@ export type AdminComment = {
   content: string;
   createdAt: string;
   reportCount: number;
+  approved: boolean;
   hidden: boolean;
 };
 
 /** 최근 댓글 (신고로 자동 숨김된 것 포함) */
-export async function getRecentCommentsForAdmin(limit = 200): Promise<AdminComment[]> {
+export async function getRecentCommentsForAdmin(
+  limit = 200,
+): Promise<AdminComment[]> {
   await requireAdmin();
   const supabase = getSupabaseAdminClient();
   const { data, error } = await supabase
     .from("comments")
-    .select("id, program_id, nickname, content, created_at, report_count, hidden")
-    .order("created_at", { ascending: false })
+    .select(
+      "id, program_id, nickname, content, created_at, report_count, hidden, approved",
+    )
+    .order("approved", { ascending: true })
+    .order("hidden", { ascending: true })
+    .order("created_at", { ascending: true })
     .limit(limit);
   if (error) throw new Error(`댓글을 불러오지 못했습니다: ${error.message}`);
 
@@ -72,7 +82,10 @@ export async function getRecentCommentsForAdmin(limit = 200): Promise<AdminComme
   const ids = [...new Set(rows.map((r) => r.program_id as string))];
   const titles = new Map<string, string>();
   if (ids.length) {
-    const { data: games } = await supabase.from("games").select("id, title").in("id", ids);
+    const { data: games } = await supabase
+      .from("games")
+      .select("id, title")
+      .in("id", ids);
     for (const g of games ?? []) titles.set(g.id as string, g.title as string);
   }
 
@@ -84,6 +97,7 @@ export async function getRecentCommentsForAdmin(limit = 200): Promise<AdminComme
     content: r.content as string,
     createdAt: r.created_at as string,
     reportCount: r.report_count as number,
+    approved: r.approved as boolean,
     hidden: r.hidden as boolean,
   }));
 }

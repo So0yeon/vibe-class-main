@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { isAdmin } from "@/lib/admin/auth";
 import { getSupabaseClient } from "@/lib/supabase";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
-import { COMMENTS_CACHE_TAG, type CommentItem } from "@/lib/community";
+import { COMMENTS_CACHE_TAG } from "@/lib/community";
 
 const VIEW_DEDUPE_COOKIE = "pv_map";
 const VIEW_DEDUPE_WINDOW_MS = 60 * 60 * 1000; // 동일 사용자 중복 조회 방지 기간: 1시간
@@ -101,7 +101,7 @@ export async function addComment(
   nickname: string,
   content: string,
   password = "",
-): Promise<{ comment: CommentItem } | { error: string }> {
+): Promise<{ ok: true } | { error: string }> {
   const trimmedContent = content.trim();
   if (!trimmedContent) return { error: "댓글 내용을 입력해주세요." };
   if (trimmedContent.length > CONTENT_MAX_LENGTH) {
@@ -125,8 +125,13 @@ export async function addComment(
   if (!supabase) return { error: "커뮤니티 기능을 사용할 수 없습니다." };
 
   try {
+    const ready = await supabase.from("comments").select("approved").limit(0);
+    if (ready.error)
+      return {
+        error: "댓글 승인 기능을 준비하고 있어요. 잠시 후 다시 시도해 주세요.",
+      };
     // 비밀번호가 있을 때만 4인자 RPC를 쓴다 (없으면 기존 3인자 그대로)
-    const { data, error } = await supabase
+    const { error } = await supabase
       .rpc("add_comment", {
         p_program_id: programId,
         p_nickname: nickname,
@@ -135,23 +140,7 @@ export async function addComment(
       })
       .single();
     if (error) throw error;
-    updateTag(COMMENTS_CACHE_TAG);
-
-    const row = data as {
-      id: number;
-      nickname: string | null;
-      content: string;
-      created_at: string;
-    };
-
-    return {
-      comment: {
-        id: row.id,
-        nickname: row.nickname,
-        content: row.content,
-        createdAt: row.created_at,
-      },
-    };
+    return { ok: true };
   } catch (e) {
     console.error("addComment failed:", e);
     return { error: "댓글 등록에 실패했습니다." };
@@ -215,6 +204,22 @@ export async function deleteCommentWithPassword(
     console.error("deleteCommentWithPassword failed:", e);
     return { error: "삭제에 실패했습니다." };
   }
+}
+
+export async function approveComment(id: number) {
+  if (!(await isAdmin())) return { error: "관리자만 승인할 수 있습니다." };
+  const { data, error } = await getSupabaseAdminClient()
+    .from("comments")
+    .update({ approved: true })
+    .eq("id", id)
+    .eq("hidden", false)
+    .eq("approved", false)
+    .select("id")
+    .maybeSingle();
+  if (error || !data)
+    return { error: "승인할 수 없습니다. 목록을 새로고침해 주세요." };
+  updateTag(COMMENTS_CACHE_TAG);
+  return { ok: true };
 }
 
 /** 관리자 삭제: 관리자로 로그인한 상태에서만 */

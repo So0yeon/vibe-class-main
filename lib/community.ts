@@ -113,6 +113,8 @@ export async function getComments(
     const { data, error } = await supabase
       .from("comments")
       .select("id, nickname, content, created_at")
+      .eq("approved", true)
+      .eq("hidden", false)
       .eq("program_id", programId)
       .order("created_at", { ascending: false });
 

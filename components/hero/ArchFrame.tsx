@@ -86,7 +86,7 @@ export function ArchFrame({ image, winter, serverToday }: Props) {
           className="pointer-events-none absolute inset-x-0 top-[46%] h-px bg-ivory/15"
         />
 
-        <p className="absolute inset-x-0 bottom-6 text-center font-display text-lg italic text-ivory/90">
+        <p className="absolute inset-x-0 bottom-6 pl-16 text-center font-display text-base sm:pl-0 sm:text-lg italic text-ivory/90">
           {winter
             ? "a quiet winter in the classroom"
             : "made with care, for the classroom"}
@@ -94,7 +94,7 @@ export function ArchFrame({ image, winter, serverToday }: Props) {
       </div>
 
       {/* 회전 원형 배지 */}
-      <div className="absolute -bottom-8 -left-6 h-32 w-32 sm:-left-12 sm:h-36 sm:w-36">
+      <div className="absolute -bottom-8 -left-6 h-24 w-24 sm:-left-12 sm:h-32 sm:w-32 sm:h-36 sm:w-36">
         <svg
           viewBox="0 0 100 100"
           className="absolute inset-0 h-full w-full animate-[spin_24s_linear_infinite] text-gold"
@@ -140,7 +140,7 @@ export function ArchFrame({ image, winter, serverToday }: Props) {
               </p>
             </div>
           ) : winter ? (
-            <p className="font-display text-xl italic leading-tight text-ivory">
+            <p className="font-display text-base italic leading-tight sm:text-xl text-ivory">
               Happy
               <br />
               New Year

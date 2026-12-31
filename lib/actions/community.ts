@@ -1,5 +1,6 @@
 "use server";
 
+import { isCommentNickname } from "@/lib/ranking";
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { isAdmin } from "@/lib/admin/auth";
@@ -9,7 +10,6 @@ import { COMMENTS_CACHE_TAG, type CommentItem } from "@/lib/community";
 
 const VIEW_DEDUPE_COOKIE = "pv_map";
 const VIEW_DEDUPE_WINDOW_MS = 60 * 60 * 1000; // 동일 사용자 중복 조회 방지 기간: 1시간
-const NICKNAME_MAX_LENGTH = 30;
 const CONTENT_MAX_LENGTH = 500;
 const PASSWORD_MIN_LENGTH = 4;
 const PASSWORD_MAX_LENGTH = 50;
@@ -52,10 +52,7 @@ export async function incrementView(
 ): Promise<{ views: number } | null> {
   const cookieStore = await cookies();
   const now = Date.now();
-  const entries = parseViewMap(
-    cookieStore.get(VIEW_DEDUPE_COOKIE)?.value,
-    now,
-  );
+  const entries = parseViewMap(cookieStore.get(VIEW_DEDUPE_COOKIE)?.value, now);
 
   if (entries.has(programId)) {
     setViewMapCookie(cookieStore, entries);
@@ -120,7 +117,9 @@ export async function addComment(
     };
   }
 
-  const trimmedNickname = nickname.trim().slice(0, NICKNAME_MAX_LENGTH);
+  if (!isCommentNickname(nickname)) {
+    return { error: "닉네임을 다시 뽑아 주세요." };
+  }
 
   const supabase = getSupabaseClient();
   if (!supabase) return { error: "커뮤니티 기능을 사용할 수 없습니다." };
@@ -130,7 +129,7 @@ export async function addComment(
     const { data, error } = await supabase
       .rpc("add_comment", {
         p_program_id: programId,
-        p_nickname: trimmedNickname || null,
+        p_nickname: nickname,
         p_content: trimmedContent,
         ...(password ? { p_password: password } : {}),
       })
@@ -202,9 +201,13 @@ export async function deleteCommentWithPassword(
       case "wrong_password":
         return { error: "비밀번호가 맞지 않습니다." };
       case "no_password":
-        return { error: "비밀번호 없이 작성된 댓글은 관리자만 삭제할 수 있습니다." };
+        return {
+          error: "비밀번호 없이 작성된 댓글은 관리자만 삭제할 수 있습니다.",
+        };
       case "locked":
-        return { error: "비밀번호를 여러 번 틀려 잠겼습니다. 관리자에게 문의해주세요." };
+        return {
+          error: "비밀번호를 여러 번 틀려 잠겼습니다. 관리자에게 문의해주세요.",
+        };
       default:
         return { error: "삭제에 실패했습니다." };
     }

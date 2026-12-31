@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { Dices } from "lucide-react";
+import { randomCommentNickname } from "@/lib/ranking";
+import { useEffect, useState, type KeyboardEvent } from "react";
 
 const CONTENT_MAX_LENGTH = 500;
-const NICKNAME_MAX_LENGTH = 30;
 const PASSWORD_MAX_LENGTH = 50;
 
 type Props = {
@@ -17,7 +18,14 @@ export function CommentForm({ onSubmit, pending, error }: Props) {
   const [content, setContent] = useState("");
   const [password, setPassword] = useState("");
 
-  const canSubmit = content.trim().length > 0 && !pending;
+  useEffect(() => {
+    const id = requestAnimationFrame(() =>
+      setNickname(randomCommentNickname()),
+    );
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  const canSubmit = !!nickname && content.trim().length > 0 && !pending;
 
   const submit = () => {
     if (!canSubmit) return;
@@ -36,17 +44,20 @@ export function CommentForm({ onSubmit, pending, error }: Props) {
   return (
     <div className="rounded-3xl border border-line bg-ink-2/70 p-4 sm:p-5">
       <div className="mb-2 grid gap-2 sm:grid-cols-2">
-        <input
-          type="text"
-          value={nickname}
-          onChange={(e) =>
-            setNickname(e.target.value.slice(0, NICKNAME_MAX_LENGTH))
-          }
-          placeholder="닉네임 (선택, 비워두면 익명 선생님)"
-          disabled={pending}
-          maxLength={NICKNAME_MAX_LENGTH}
-          className="w-full rounded-xl border border-line bg-ink/60 px-3 py-2 text-sm text-ivory placeholder:text-fog transition focus:border-gold/50 focus:outline-none focus:ring-4 focus:ring-gold/10 disabled:opacity-50"
-        />
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-ink/60 pl-3 text-sm">
+          <span aria-live="polite" className="text-gold-soft">
+            {nickname || "닉네임 뽑는 중…"}
+          </span>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => setNickname(randomCommentNickname(nickname))}
+            aria-label="다른 닉네임 뽑기"
+            className="inline-flex min-h-11 items-center gap-1 px-3 text-xs text-mist hover:text-ivory disabled:opacity-50"
+          >
+            <Dices aria-hidden className="size-4" /> 다시 뽑기
+          </button>
+        </div>
         <input
           type="password"
           value={password}
@@ -60,7 +71,11 @@ export function CommentForm({ onSubmit, pending, error }: Props) {
           className="w-full rounded-xl border border-line bg-ink/60 px-3 py-2 text-sm text-ivory placeholder:text-fog transition focus:border-gold/50 focus:outline-none focus:ring-4 focus:ring-gold/10 disabled:opacity-50"
         />
       </div>
+      <p id="comment-privacy" className="mb-2 text-xs text-mist">
+        댓글에 실명, 학교, 연락처를 적지 마세요.
+      </p>
       <textarea
+        aria-describedby="comment-privacy"
         value={content}
         onChange={(e) =>
           setContent(e.target.value.slice(0, CONTENT_MAX_LENGTH))

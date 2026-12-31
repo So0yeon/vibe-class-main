@@ -74,19 +74,30 @@ const NOUNS = [
   "썰매",
 ];
 
-const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
+/** 댓글은 두 단어만, 미니게임은 뒤에 번호를 붙인다. */
+const names = ADJECTIVES.flatMap((word) =>
+  NOUNS.map((noun) => word + " " + noun),
+);
+
+export function randomCommentNickname(previous = ""): string {
+  const old = names.indexOf(previous);
+  const index = Math.floor(Math.random() * (names.length - (old >= 0 ? 1 : 0)));
+  return names[old >= 0 && index >= old ? index + 1 : index];
+}
+
+export function isCommentNickname(value: unknown): value is string {
+  return typeof value === "string" && names.includes(value);
+}
 
 export function randomNickname(): string {
-  return `${pick(ADJECTIVES)} ${pick(NOUNS)} ${1 + Math.floor(Math.random() * 99)}`;
+  return randomCommentNickname() + " " + (1 + Math.floor(Math.random() * 99));
 }
 
 export function isValidNickname(value: unknown): value is string {
   if (typeof value !== "string") return false;
-  const [adjective, noun, number, ...rest] = value.split(" ");
+  const split = value.lastIndexOf(" ");
   return (
-    rest.length === 0 &&
-    ADJECTIVES.includes(adjective) &&
-    NOUNS.includes(noun) &&
-    /^[1-9]\d?$/.test(number ?? "")
+    isCommentNickname(value.slice(0, split)) &&
+    /^[1-9]\d?$/.test(value.slice(split + 1))
   );
 }
